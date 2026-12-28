@@ -90,3 +90,10 @@ button:disabled{opacity:.4;cursor:default}
 footer{text-align:center;color:#888;padding:26px}
 @media(max-width:640px){.compare,.cols{grid-template-columns:1fr}.hero h1{font-size:34px}.hadithText{font-size:17px}
   .graph{min-width:620px}.tabs{top:4px}}
+
+/* شجرة الأسانيد بفروعها */
+.treeWrap{background:radial-gradient(700px 380px at 50% 0%,#0d5c44,#04382a 80%);border-radius:14px;padding:10px 4px}
+.tree{width:100%}
+.branch{fill:none;stroke:#f5d67b;stroke-width:3;stroke-linecap:round;opacity:.85;filter:drop-shadow(0 0 3px #f5d67b88)}
+.treeNode text{font-size:14.5px}
+.madarLbl{fill:#f5d67b !important;font-size:12px !important;font-weight:800}
