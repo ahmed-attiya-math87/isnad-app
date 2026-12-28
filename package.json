@@ -1,0 +1,1 @@
+{"dependencies":{"next":"^15.1.0","react":"^19.0.0","react-dom":"^19.0.0"},"name":"isnad-app","private":true,"scripts":{"build":"next build","dev":"next dev","seed":"node scripts/fetch-seed.mjs","start":"next start"},"version":"1.0.0"}
