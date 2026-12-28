@@ -3,37 +3,77 @@ import { useEffect, useMemo, useState } from 'react';
 
 const api = async params => { const r = await fetch('/api/isnad?' + new URLSearchParams(params)); if (!r.ok) throw new Error('خطأ في التحميل'); return r.json(); };
 const BOOKS = [['all','الكتب الستة'],['bukhari','صحيح البخاري'],['muslim','صحيح مسلم'],['abudawud','سنن أبي داود'],['tirmidhi','جامع الترمذي'],['nasai','سنن النسائي'],['ibnmajah','سنن ابن ماجه']];
+const num = n => (n ?? 0).toLocaleString('ar-EG');
 
+/* الشبكة المركزية: النبي ﷺ في القلب، الصحابة حوله، ثم طبقات الرواة للخارج.
+   مدار الإسناد = الراوي الأكثر تكرارًا في الطرق، يُبرز بالذهب. */
 function Graph({ hadith, routes, onNarrator }) {
-  const { nodes, edges } = useMemo(() => {
-    const chains = [hadith, ...routes.slice(0, 5)].map(h => h.chain || []).filter(c => c.length);
-    const names = [...new Set(chains.flat())].slice(0, 28);
+  const [mode, setMode] = useState('net');
+  const { nodes, edges, madar } = useMemo(() => {
+    const chains = [hadith, ...routes.slice(0, 7)].map(h => h.chain || []).filter(c => c.length);
+    const freq = {}; chains.flat().forEach(n => freq[n] = (freq[n] || 0) + 1);
+    const madar = Object.entries(freq).sort((a, b) => b[1] - a[1])[0]?.[0];
+    // العمق من جهة الصحابي: آخر السلسلة = الأقرب للنبي ﷺ
     const depth = {};
-    chains.forEach(c => c.forEach((n, i) => { depth[n] = Math.min(depth[n] ?? 99, i); }));
-    const byDepth = {};
-    names.forEach(n => { (byDepth[depth[n]] ||= []).push(n); });
-    const W = 920, H = Math.max(320, Math.max(...Object.values(byDepth).map(a => a.length), 1) * 74);
-    const pos = {};
-    Object.entries(byDepth).forEach(([d, arr]) => arr.forEach((n, i) => {
-      pos[n] = { x: W - 90 - (+d) * ((W - 180) / Math.max(1, Math.max(...Object.keys(byDepth).map(Number)))), y: (i + 1) * H / (arr.length + 1) };
-    }));
-    const es = [];
-    chains.forEach(c => { for (let i = 0; i < c.length - 1; i++) if (pos[c[i]] && pos[c[i + 1]]) es.push([c[i], c[i + 1]]); });
-    return { nodes: names.map(n => ({ name: n, ...pos[n] })), edges: es, W, H };
+    chains.forEach(c => c.forEach((n, i) => { const d = c.length - i; depth[n] = Math.min(depth[n] ?? 99, d); }));
+    const names = [...new Set(chains.flat())].slice(0, 34);
+    const byDepth = {}; names.forEach(n => (byDepth[depth[n]] ||= []).push(n));
+    const maxD = Math.max(1, ...Object.keys(byDepth).map(Number));
+    const CX = 460, CY = 300, pos = {};
+    Object.entries(byDepth).forEach(([d, arr]) => {
+      const r = 78 + ((+d - 1) / Math.max(1, maxD - 1 || 1)) * 205;
+      arr.forEach((n, i) => {
+        const a = (i / arr.length) * Math.PI * 2 + (+d) * 0.55;
+        pos[n] = { x: CX + Math.cos(a) * r * 1.32, y: CY + Math.sin(a) * r * 0.92 };
+      });
+    });
+    const es = [], seen = new Set();
+    chains.forEach(c => { for (let i = 0; i < c.length - 1; i++) {
+      const k = c[i] + '|' + c[i + 1];
+      if (pos[c[i]] && pos[c[i + 1]] && !seen.has(k)) { seen.add(k); es.push([c[i], c[i + 1]]); }
+    }});
+    // وصل الصحابة (آخر كل سلسلة) بالمركز
+    chains.forEach(c => { const last = c[c.length - 1]; if (pos[last]) es.push([last, '__center__']); });
+    return { nodes: names.map(n => ({ name: n, ...pos[n], madar: n === madar, freq: freq[n] })), edges: es, madar };
   }, [hadith, routes]);
+
   if (!nodes.length) return <p className="muted">لم يُستخرج سند واضح من نص هذا الحديث.</p>;
-  const W = 920, H = Math.max(320, ...nodes.map(n => n.y + 50));
-  return <div className="graphWrap"><svg viewBox={`0 0 ${W} ${H}`} className="graph" role="img" aria-label="شبكة الأسانيد">
-    {edges.map(([a, b], i) => { const A = nodes.find(n => n.name === a), B = nodes.find(n => n.name === b); return <line key={i} x1={A.x} y1={A.y} x2={B.x} y2={B.y} className="edge" />; })}
-    {nodes.map(n => <g key={n.name} onClick={() => onNarrator(n.name)} className="node">
-      <circle cx={n.x} cy={n.y} r="17" /><text x={n.x} y={n.y - 24} textAnchor="middle">{n.name.length > 26 ? n.name.slice(0, 26) + '…' : n.name}</text>
-    </g>)}
-  </svg><p className="muted small">من اليمين: راوي الكتاب ← شيوخه حتى الصحابي. اضغط أي راوٍ لعرض ملفه. الاستخراج آلي من نص السند وقد يحتاج مراجعة.</p></div>;
+  const byName = Object.fromEntries(nodes.map(n => [n.name, n]));
+  const CENTER = { x: 460, y: 300 };
+  return <div className="graphCard">
+    <div className="graphHead">
+      <div className="seg">
+        <button className={mode === 'net' ? 'on' : ''} onClick={() => setMode('net')}>شبكة</button>
+        <button className={mode === 'chain' ? 'on' : ''} onClick={() => setMode('chain')}>سلسلة</button>
+      </div>
+      {madar && <span className="madarTag">مدار الإسناد: <b>{madar}</b></span>}
+    </div>
+    {mode === 'net' ? <div className="graphWrap"><svg viewBox="0 0 920 600" className="graph" role="img" aria-label="شبكة الأسانيد">
+      {edges.map(([a, b], i) => { const A = byName[a], B = b === '__center__' ? CENTER : byName[b];
+        return A && B ? <line key={i} x1={A.x} y1={A.y} x2={B.x} y2={B.y} className={b === '__center__' ? 'edge center' : 'edge'} /> : null; })}
+      <g className="centerNode"><circle cx={CENTER.x} cy={CENTER.y} r="34" />
+        <text x={CENTER.x} y={CENTER.y + 2} textAnchor="middle" className="centerTxt">النبي</text>
+        <text x={CENTER.x} y={CENTER.y + 20} textAnchor="middle" className="centerTxt">ﷺ</text></g>
+      {nodes.map(n => <g key={n.name} onClick={() => onNarrator(n.name)} className={'node' + (n.madar ? ' madar' : '')}>
+        <circle cx={n.x} cy={n.y} r={n.madar ? 20 : 13 + Math.min(6, n.freq)} />
+        <text x={n.x} y={n.y - (n.madar ? 27 : 21)} textAnchor="middle">{n.name.length > 24 ? n.name.slice(0, 24) + '…' : n.name}</text>
+      </g>)}
+    </svg></div>
+    : <ol className="chainList">{[...(hadith.chain || [])].reverse().map((n, i) =>
+        <li key={i}><button className="chainStep" onClick={() => onNarrator(n)}>{n}{n === madar && <em>مدار الإسناد</em>}</button></li>)}
+        <li><span className="chainStep prophet">النبي ﷺ</span></li></ol>}
+    <p className="muted small">اضغط أي راوٍ لعرض ورقته. الاستخراج آلي من نص السند وقد يحتاج مراجعة.</p>
+  </div>;
 }
 
 function Diff({ a, b }) {
-  const A = a.split(/\s+/), B = new Set(b.split(/\s+/));
-  return <p className="hadithText">{A.map((w, i) => <span key={i} className={B.has(w) ? '' : 'diff'}>{w} </span>)}</p>;
+  const B = new Set(b.split(/\s+/));
+  return <p className="hadithText">{a.split(/\s+/).map((w, i) => <span key={i} className={B.has(w) ? '' : 'diff'}>{w} </span>)}</p>;
+}
+
+function Meta({ h }) {
+  return <div className="meta"><span className="badge">{h.bookName}</span><span>رقم {num(h.n)}</span>
+    {h.grades?.map((g, i) => <span key={i} className="grade">{g.grade} — {g.name}</span>)}</div>;
 }
 
 export default function IsnadApp() {
@@ -45,49 +85,49 @@ export default function IsnadApp() {
   const [compare, setCompare] = useState([]);
   const [nawawi, setNawawi] = useState([]);
   const [nq, setNq] = useState(''); const [narrators, setNarrators] = useState([]);
-  const [profile, setProfile] = useState(null);
+  const [sheet, setSheet] = useState(null); // ورقة الراوي
   const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
 
   const run = async fn => { setBusy(true); setErr(''); try { await fn(); } catch (e) { setErr(e.message); } setBusy(false); };
-  const doSearch = (p = 1) => run(async () => { setPage(p); setRes(await api({ action: 'search', q, book, page: p })); });
-  const open = h => run(async () => { const d = await api({ action: 'hadith', key: h.key }); setSel(d.hadith); setRoutes(d.routes); setCompare([]); setTab('detail'); window.scrollTo(0, 0); });
-  const openNarrator = name => run(async () => { setProfile(await api({ action: 'narrator', name })); setTab('narrators'); window.scrollTo(0, 0); });
+  const doSearch = (p = 1, b = book) => run(async () => { setPage(p); setRes(await api({ action: 'search', q, book: b, page: p })); });
+  const open = h => run(async () => { const d = await api({ action: 'hadith', key: h.key }); setSel(d.hadith); setRoutes(d.routes); setCompare([]); setSheet(null); setTab('detail'); window.scrollTo(0, 0); });
+  const openNarrator = name => run(async () => setSheet(await api({ action: 'narrator', name })));
 
   useEffect(() => { api({ action: 'stats' }).then(setStats).catch(() => {}); doSearch(1); }, []); // eslint-disable-line
   useEffect(() => { if (tab === 'nawawi' && !nawawi.length) run(async () => setNawawi((await api({ action: 'nawawi' })).results)); }, [tab]); // eslint-disable-line
   useEffect(() => { if (tab === 'narrators' && !narrators.length) run(async () => setNarrators((await api({ action: 'narrators', q: '' })).results)); }, [tab]); // eslint-disable-line
 
   const toggleCompare = h => setCompare(c => c.find(x => x.key === h.key) ? c.filter(x => x.key !== h.key) : [...c.slice(-1), h]);
+  const TABS = [['search','البحث'],['nawawi','الأربعون النووية'],['narrators','علم الرجال'],['sources','المصادر']];
 
   return <main>
     <header className="hero">
-      <div className="logo">ﷺ</div>
+      <div className="ornament">۞</div>
       <h1>شبكة الأسانيد</h1>
-      <p>الكتب الستة والأربعون النووية — بحث، أسانيد بصرية، علم الرجال، ومقارنة الروايات</p>
+      <p className="sub">الكتب الستة والأربعون النووية</p>
+      <p className="tag">بحثٌ بلفظ الحديث، وشبكة بصرية لطرقه، وورقة لكل راوٍ، ومقارنة بين الروايات — بمصادرها.</p>
       {stats && <div className="stats">
-        <span><b>{stats.total.toLocaleString('ar-EG')}</b> حديث</span>
-        <span><b>{stats.narrators.toLocaleString('ar-EG')}</b> راوٍ مستخرج</span>
-        <span><b>{stats.nawawi}</b> في الأربعين النووية</span>
+        <span><b>{num(stats.total)}</b> حديث</span>
+        <span><b>{num(stats.narrators)}</b> راوٍ</span>
+        <span><b>{num(stats.nawawi)}</b> في الأربعين</span>
       </div>}
     </header>
 
-    <nav className="tabs">
-      {[['search','🔎 البحث'],['nawawi','📿 الأربعون النووية'],['narrators','👥 علم الرجال'],['sources','📚 المصادر']].map(([id, label]) =>
-        <button key={id} className={tab === id || (id === 'search' && tab === 'detail') ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>)}
+    <nav className="tabs">{TABS.map(([id, label]) =>
+      <button key={id} className={tab === id || (id === 'search' && tab === 'detail') ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>)}
     </nav>
     {err && <p className="err">{err}</p>}{busy && <p className="muted center">جارٍ التحميل…</p>}
 
     {tab === 'search' && <section>
       <form className="searchbar" onSubmit={e => { e.preventDefault(); doSearch(1); }}>
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder="ابحث بلفظ الحديث… مثال: من كذب علي متعمدا" />
-        <select value={book} onChange={e => setBook(e.target.value)}>{BOOKS.map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select>
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder="ابحث بلفظ الحديث… مثال: من كذب عليّ متعمدًا" />
         <button className="primary">بحث</button>
       </form>
-      {res && <p className="muted">{res.total.toLocaleString('ar-EG')} نتيجة — صفحة {res.page} من {res.pages}</p>}
-      {res?.results.map(h => <article key={h.key} className="card" onClick={() => open(h)}>
-        <div className="meta"><span className="badge">{h.bookName}</span><span>رقم {h.n}</span>
-        {h.grades?.map((g, i) => <span key={i} className="grade">{g.grade} — {g.name}</span>)}</div>
-        <p className="hadithText clamp">{h.text}</p>
+      <div className="chips">{BOOKS.map(([id, n]) =>
+        <button key={id} className={'chip' + (book === id ? ' on' : '')} onClick={() => { setBook(id); doSearch(1, id); }}>{n}</button>)}</div>
+      {res && <p className="muted">{num(res.total)} نتيجة — صفحة {num(res.page)} من {num(res.pages)}</p>}
+      {res?.results.map(h => <article key={h.key} className="card clickable" onClick={() => open(h)}>
+        <Meta h={h} /><p className="hadithText clamp">{h.text}</p>
         {h.chain?.length > 0 && <p className="chain">{h.chain.join(' ← ')}</p>}
       </article>)}
       {res && res.pages > 1 && <div className="pager">
@@ -97,34 +137,33 @@ export default function IsnadApp() {
     </section>}
 
     {tab === 'detail' && sel && <section>
-      <button onClick={() => setTab('search')}>→ عودة للنتائج</button>
-      <article className="card big">
-        <div className="meta"><span className="badge">{sel.bookName}</span><span>رقم {sel.n}</span>
-        {sel.grades?.map((g, i) => <span key={i} className="grade">{g.grade} — {g.name}</span>)}</div>
+      <button className="back" onClick={() => setTab('search')}>→ عودة للنتائج</button>
+      <h2 className="secTitle">شبكة طرق الحديث</h2>
+      <Graph hadith={sel} routes={routes} onNarrator={openNarrator} />
+      <article className="card big"><Meta h={sel} />
         <p className="hadithText">{sel.text}</p>
         {sel.chain?.length > 0 && <p className="chain">السند المستخرج: {sel.chain.join(' ← ')}</p>}
       </article>
-      <h2>شبكة الطرق</h2>
-      <Graph hadith={sel} routes={routes} onNarrator={openNarrator} />
-      <h2>طرق وروايات مشابهة في الكتب الستة ({routes.length})</h2>
+      <h2 className="secTitle">طرق وروايات مشابهة في الكتب الستة ({num(routes.length)})</h2>
       <p className="muted small">اختر روايتين للمقارنة جنبًا إلى جنب مع تظليل الألفاظ المختلفة.</p>
+      {compare.length === 2 && <div className="compare">
+        {compare.map((h, i) => <article key={h.key} className="card"><h3>{h.bookName} — {num(h.n)}</h3>
+          <Diff a={h.text} b={compare[1 - i].text} /></article>)}
+      </div>}
       {routes.map(h => <article key={h.key} className="card">
-        <div className="meta"><span className="badge">{h.bookName}</span><span>رقم {h.n}</span><span className="grade">تشابه {h.score}٪</span>
+        <div className="meta"><span className="badge">{h.bookName}</span><span>رقم {num(h.n)}</span>
+          <span className="grade">تشابه {num(h.score)}٪</span>
           <label className="cmp"><input type="checkbox" checked={!!compare.find(x => x.key === h.key)} onChange={() => toggleCompare(h)} /> قارن</label>
           <button className="link" onClick={() => open(h)}>افتح</button></div>
         <p className="hadithText clamp">{h.text}</p>
         {h.chain?.length > 0 && <p className="chain">{h.chain.join(' ← ')}</p>}
       </article>)}
-      {compare.length === 2 && <div className="compare">
-        {compare.map((h, i) => <article key={h.key} className="card"><h3>{h.bookName} — {h.n}</h3>
-          <Diff a={h.text} b={compare[1 - i].text} /></article>)}
-      </div>}
     </section>}
 
     {tab === 'nawawi' && <section>
-      <h2>الأربعون النووية ({nawawi.length} حديثًا)</h2>
+      <h2 className="secTitle">الأربعون النووية ({num(nawawi.length)} حديثًا)</h2>
       {nawawi.map(h => <article key={h.key} className="card">
-        <div className="meta"><span className="badge">الحديث {h.n}</span></div>
+        <div className="meta"><span className="badge">الحديث {num(h.n)}</span></div>
         <p className="hadithText">{h.text}</p>
       </article>)}
     </section>}
@@ -134,34 +173,40 @@ export default function IsnadApp() {
         <input value={nq} onChange={e => setNq(e.target.value)} placeholder="ابحث عن راوٍ… مثال: أبو هريرة" />
         <button className="primary">بحث</button>
       </form>
-      {profile && <article className="card big">
-        <h2>{profile.name}</h2>
-        <p className="muted">ظهر في {profile.count.toLocaleString('ar-EG')} سندًا مستخرجًا — {Object.entries(profile.books).map(([b, c]) => `${b}: ${c}`).join('، ')}</p>
-        <div className="cols">
-          <div><h3>شيوخه (روى عنهم)</h3>{profile.teachers.map(t => <button key={t.name} className="chip" onClick={() => openNarrator(t.name)}>{t.name} ({t.count})</button>)}</div>
-          <div><h3>تلاميذه (رووا عنه)</h3>{profile.students.map(t => <button key={t.name} className="chip" onClick={() => openNarrator(t.name)}>{t.name} ({t.count})</button>)}</div>
-        </div>
-        <h3>نماذج من رواياته</h3>
-        {profile.samples.map(h => <div key={h.key} className="sample" onClick={() => open(h)}>
-          <span className="badge">{h.bookName} {h.n}</span><p className="hadithText clamp">{h.text}</p></div>)}
-      </article>}
-      <div className="grid">
-        {narrators.map(r => <button key={r.name} className="narrator" onClick={() => openNarrator(r.name)}>
-          <b>{r.name}</b><span>{r.count.toLocaleString('ar-EG')} رواية</span></button>)}
-      </div>
+      <div className="grid">{narrators.map(r =>
+        <button key={r.name} className="narrator" onClick={() => openNarrator(r.name)}>
+          <b>{r.name}</b><span>{num(r.count)} رواية</span></button>)}</div>
     </section>}
 
     {tab === 'sources' && <section className="card big sources">
-      <h2>المصادر وطريقة العمل</h2>
+      <h2 className="secTitle">المصادر وطريقة العمل</h2>
       <ul>
-        <li>نصوص الكتب الستة والأربعين النووية من مشروع <b>hadith-api</b> العام (fawazahmed0) عبر jsDelivr، ومضمّنة في التطبيق كملفات بذرة مضغوطة — لا يحتاج التطبيق قاعدة بيانات.</li>
-        <li>درجات الأحاديث في السنن كما وردت في المصدر بأسماء أصحابها، ولا يصحّح التطبيق ولا يضعّف بنفسه.</li>
-        <li>أسماء الرواة والشبكة مستخرجة آليًا من نص السند؛ قد تقع أخطاء في الفصل بين الأسماء، فلا يُعتمد عليها وحدها في الحكم، وراجع المصدر الأصلي.</li>
+        <li>نصوص الكتب الستة والأربعين النووية من مشروع <b>hadith-api</b> العام (fawazahmed0) عبر jsDelivr، مضمّنة في التطبيق — متاحة للجميع من غير حساب أو تسجيل دخول.</li>
+        <li>درجات الأحاديث في السنن كما وردت في المصدر بأسماء أصحابها؛ التطبيق لا يصحّح ولا يضعّف بنفسه.</li>
+        <li>أسماء الرواة والشبكة ومدار الإسناد مستخرجة آليًا من نص السند؛ قد تقع أخطاء فصل بين الأسماء، فلا يُعتمد عليها وحدها في الحكم، وراجع المصدر الأصلي.</li>
         <li>الروايات المشابهة تُكتشف بتشابه الألفاظ آليًا، وليست تخريجًا محققًا.</li>
-        <li>هذا عمل تجريبي للتقريب والبحث، وليس بديلًا عن مراجعة المتخصصين وكتب الرجال المعتمدة كتقريب التهذيب وتهذيب الكمال.</li>
+        <li>عمل تجريبي للتقريب والبحث، ليس بديلًا عن كتب الرجال المعتمدة كتقريب التهذيب وتهذيب الكمال ولا عن مراجعة المتخصصين.</li>
       </ul>
-      {stats && <table><tbody>{stats.books.map(b => <tr key={b.id}><td>{b.name}</td><td>{b.count.toLocaleString('ar-EG')} حديث</td></tr>)}</tbody></table>}
+      {stats && <table><tbody>{stats.books.map(b => <tr key={b.id}><td>{b.name}</td><td>{num(b.count)} حديث</td></tr>)}</tbody></table>}
     </section>}
+
+    {sheet && <div className="sheetWrap" onClick={() => setSheet(null)}>
+      <div className="sheet" onClick={e => e.stopPropagation()}>
+        <div className="grab" />
+        <button className="close" onClick={() => setSheet(null)} aria-label="إغلاق">✕</button>
+        <h2>{sheet.name}</h2>
+        <p className="muted">ظهر في {num(sheet.count)} سندًا مستخرجًا — {Object.entries(sheet.books).map(([b, c]) => `${b}: ${num(c)}`).join('، ')}</p>
+        <div className="cols">
+          <div><h3>شيوخه (روى عنهم)</h3>{sheet.teachers.map(t =>
+            <button key={t.name} className="chip" onClick={() => openNarrator(t.name)}>{t.name} ({num(t.count)})</button>)}</div>
+          <div><h3>تلاميذه (رووا عنه)</h3>{sheet.students.map(t =>
+            <button key={t.name} className="chip" onClick={() => openNarrator(t.name)}>{t.name} ({num(t.count)})</button>)}</div>
+        </div>
+        <h3>نماذج من رواياته</h3>
+        {sheet.samples.map(h => <div key={h.key} className="sample" onClick={() => open(h)}>
+          <span className="badge">{h.bookName} {num(h.n)}</span><p className="hadithText clamp">{h.text}</p></div>)}
+      </div>
+    </div>}
 
     <footer>شبكة الأسانيد — صدقة جارية، ادعُ لمن جمعها ونشرها</footer>
   </main>;
