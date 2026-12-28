@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
+import InstallApp from './InstallApp';
 
 const api = async params => { const r = await fetch('/api/isnad?' + new URLSearchParams(params)); if (!r.ok) throw new Error('خطأ في التحميل'); return r.json(); };
 const BOOKS = [['all','الكتب الستة'],['bukhari','صحيح البخاري'],['muslim','صحيح مسلم'],['abudawud','سنن أبي داود'],['tirmidhi','جامع الترمذي'],['nasai','سنن النسائي'],['ibnmajah','سنن ابن ماجه']];
@@ -160,6 +161,7 @@ export default function IsnadApp() {
         <span><b>{num(stats.narrators)}</b> راوٍ</span>
         <span><b>{num(stats.nawawi)}</b> في الأربعين</span>
       </div>}
+      <div style={{ marginTop: 16 }}><InstallApp appName="شبكة الأسانيد" /></div>
     </header>
 
     <nav className="tabs">{TABS.map(([id, label]) =>
