@@ -8,7 +8,7 @@ const num = n => (n ?? 0).toLocaleString('ar-EG');
 /* الشبكة المركزية: النبي ﷺ في القلب، الصحابة حوله، ثم طبقات الرواة للخارج.
    مدار الإسناد = الراوي الأكثر تكرارًا في الطرق، يُبرز بالذهب. */
 function Graph({ hadith, routes, onNarrator }) {
-  const [mode, setMode] = useState('net');
+  const [mode, setMode] = useState('tree');
   const { nodes, edges, madar } = useMemo(() => {
     const chains = [hadith, ...routes.slice(0, 7)].map(h => h.chain || []).filter(c => c.length);
     const freq = {}; chains.flat().forEach(n => freq[n] = (freq[n] || 0) + 1);
@@ -43,12 +43,14 @@ function Graph({ hadith, routes, onNarrator }) {
   return <div className="graphCard">
     <div className="graphHead">
       <div className="seg">
+        <button className={mode === 'tree' ? 'on' : ''} onClick={() => setMode('tree')}>🌳 شجرة</button>
         <button className={mode === 'net' ? 'on' : ''} onClick={() => setMode('net')}>شبكة</button>
         <button className={mode === 'chain' ? 'on' : ''} onClick={() => setMode('chain')}>سلسلة</button>
       </div>
       {madar && <span className="madarTag">مدار الإسناد: <b>{madar}</b></span>}
     </div>
-    {mode === 'net' ? <div className="graphWrap"><svg viewBox="0 0 920 600" className="graph" role="img" aria-label="شبكة الأسانيد">
+    {mode === 'tree' ? <Tree hadith={hadith} routes={routes} onNarrator={onNarrator} madar={madar} />
+    : mode === 'net' ? <div className="graphWrap"><svg viewBox="0 0 920 600" className="graph" role="img" aria-label="شبكة الأسانيد">
       {edges.map(([a, b], i) => { const A = byName[a], B = b === '__center__' ? CENTER : byName[b];
         return A && B ? <line key={i} x1={A.x} y1={A.y} x2={B.x} y2={B.y} className={b === '__center__' ? 'edge center' : 'edge'} /> : null; })}
       <g className="centerNode"><circle cx={CENTER.x} cy={CENTER.y} r="34" />
@@ -64,6 +66,53 @@ function Graph({ hadith, routes, onNarrator }) {
         <li><span className="chainStep prophet">النبي ﷺ</span></li></ol>}
     <p className="muted small">اضغط أي راوٍ لعرض ورقته. الاستخراج آلي من نص السند وقد يحتاج مراجعة.</p>
   </div>;
+}
+
+
+/* شجرة الأسانيد بفروعها: النبي ﷺ في الأعلى، وكل طريق فرع يتفرع منه الرواة طبقة بعد طبقة */
+function Tree({ hadith, routes, onNarrator, madar }) {
+  const { nodes, links, width, height } = useMemo(() => {
+    const chains = [hadith, ...routes.slice(0, 9)].map(h => [...(h.chain || [])].reverse()).filter(c => c.length);
+    const root = { name: 'النبي ﷺ', children: new Map(), depth: 0 };
+    chains.forEach(c => { let cur = root; c.forEach(n => {
+      if (!cur.children.has(n)) cur.children.set(n, { name: n, children: new Map(), depth: cur.depth + 1 });
+      cur = cur.children.get(n);
+    });});
+    const DX = 168, DY = 96; let leaf = 0; const nodes = [], links = [];
+    const walk = (node, parent) => {
+      const kids = [...node.children.values()];
+      let x;
+      if (!kids.length) { x = leaf++ * DX + DX / 2; }
+      else { const xs = kids.map(k => walk(k, node)); x = (xs[0] + xs[xs.length - 1]) / 2; }
+      const me = { name: node.name, x, y: 52 + node.depth * DY, depth: node.depth };
+      nodes.push(me);
+      if (parent) links.push({ from: parent, to: me });
+      node._me = me;
+      return x;
+    };
+    // روابط تحتاج إحداثيات الأب بعد حساب الأبناء: إعادة بناء من الشجرة
+    walk(root, null);
+    links.length = 0;
+    const relink = node => { node.children.forEach(k => { links.push({ from: node._me, to: k._me }); relink(k); }); };
+    relink(root);
+    const width = Math.max(760, leaf * DX + 30);
+    const height = 52 + (Math.max(...nodes.map(n => n.depth)) + 1) * DY;
+    return { nodes, links, width, height };
+  }, [hadith, routes]);
+  if (!nodes.length) return null;
+  return <div className="graphWrap treeWrap"><svg viewBox={`0 0 ${width} ${height}`} className="graph tree" style={{ minWidth: Math.min(width, 1100) }} role="img" aria-label="شجرة أسانيد الحديث بفروعها">
+    {links.map((l, i) => <path key={i} className="branch"
+      d={`M ${l.from.x} ${l.from.y + 20} C ${l.from.x} ${l.from.y + 58}, ${l.to.x} ${l.to.y - 58}, ${l.to.x} ${l.to.y - 20}`} />)}
+    {nodes.map((n, i) => n.depth === 0
+      ? <g key={i} className="centerNode"><circle cx={n.x} cy={n.y} r="34" />
+          <text x={n.x} y={n.y + 2} textAnchor="middle" className="centerTxt">النبي</text>
+          <text x={n.x} y={n.y + 20} textAnchor="middle" className="centerTxt">ﷺ</text></g>
+      : <g key={i} onClick={() => onNarrator(n.name)} className={'node treeNode' + (n.name === madar ? ' madar' : '')}>
+          <circle cx={n.x} cy={n.y} r={n.name === madar ? 17 : 12} />
+          <text x={n.x} y={n.y + 34} textAnchor="middle">{n.name.length > 26 ? n.name.slice(0, 26) + '…' : n.name}</text>
+          {n.name === madar && <text x={n.x} y={n.y + 50} textAnchor="middle" className="madarLbl">مدار الإسناد</text>}
+        </g>)}
+  </svg></div>;
 }
 
 function Diff({ a, b }) {
@@ -138,7 +187,7 @@ export default function IsnadApp() {
 
     {tab === 'detail' && sel && <section>
       <button className="back" onClick={() => setTab('search')}>→ عودة للنتائج</button>
-      <h2 className="secTitle">شبكة طرق الحديث</h2>
+      <h2 className="secTitle">🌳 شجرة أسانيد الحديث وفروع طرقه</h2>
       <Graph hadith={sel} routes={routes} onNarrator={openNarrator} />
       <article className="card big"><Meta h={sel} />
         <p className="hadithText">{sel.text}</p>
