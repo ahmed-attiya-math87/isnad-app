@@ -1,38 +1,92 @@
-*{box-sizing:border-box}body{margin:0;font-family:'Segoe UI',Tahoma,Arial,sans-serif;background:#f6f1e7;color:#1d2a24}
-main{max-width:980px;margin:0 auto;padding:16px}
-.hero{text-align:center;background:linear-gradient(135deg,#064e3b,#0b6b4f 55%,#b8860b);color:#fff;border-radius:22px;padding:34px 18px;box-shadow:0 10px 30px #0003}
-.logo{font-size:44px;color:#f5d67b}.hero h1{margin:6px 0;font-size:42px}.hero p{opacity:.92}
-.stats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
-.stats span{background:#ffffff22;border:1px solid #ffffff44;padding:8px 14px;border-radius:999px}
-.tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:18px 0}
-button{font:inherit;cursor:pointer;border:1px solid #0b6b4f;background:#fff;color:#064e3b;border-radius:12px;padding:9px 16px}
-button.on,button.primary{background:#0b6b4f;color:#fff}button:disabled{opacity:.4;cursor:default}
-.searchbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.searchbar input{flex:1;min-width:220px;padding:12px;border:1px solid #cbb;border-radius:12px;font:inherit}
-.searchbar select{padding:12px;border-radius:12px;font:inherit}
-.card{background:#fff;border:1px solid #e4d9c3;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 3px 12px #0001}
-section>.card{cursor:pointer}.card.big{cursor:default}
+:root{--green:#064e3b;--green2:#0b6b4f;--gold:#b8860b;--gold2:#f5d67b;--paper:#f6f1e7;--ink:#1d2a24;--line:#e4d9c3}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI',Tahoma,Arial,sans-serif;background:var(--paper);color:var(--ink)}
+main{max-width:980px;margin:0 auto;padding:16px 16px 8px}
+/* الترويسة العلمية */
+.hero{text-align:center;color:#fff;border-radius:22px;padding:30px 18px 24px;box-shadow:0 12px 32px #064e3b44;
+  background:radial-gradient(600px 220px at 50% -40px,#12805f,transparent),linear-gradient(150deg,#04382a,#064e3b 55%,#0b6b4f 80%,#8a6508);
+  border:1px solid #f5d67b55;outline:3px double #f5d67b44;outline-offset:-9px}
+.ornament{color:var(--gold2);font-size:30px;line-height:1}
+.hero h1{margin:4px 0 2px;font-size:44px;font-family:'Traditional Arabic','Amiri',serif;letter-spacing:.5px}
+.hero .sub{margin:0;color:var(--gold2);font-size:19px;font-weight:700}
+.hero .tag{opacity:.92;margin:10px auto 0;max-width:620px;line-height:1.9}
+.stats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.stats span{background:#ffffff1f;border:1px solid #f5d67b66;padding:8px 16px;border-radius:999px}
+.stats b{color:var(--gold2)}
+/* التبويبات */
+.tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:18px 0;position:sticky;top:8px;z-index:5;
+  background:#f6f1e7e8;backdrop-filter:blur(6px);padding:6px;border-radius:16px}
+button{font:inherit;cursor:pointer;border:1px solid var(--green2);background:#fff;color:var(--green);border-radius:12px;padding:9px 16px;transition:.15s}
+button:hover{border-color:var(--gold)}
+button.on,button.primary{background:var(--green2);color:#fff;border-color:var(--green2)}
+button:disabled{opacity:.4;cursor:default}
+.secTitle{font-family:'Traditional Arabic','Amiri',serif;color:var(--green);border-bottom:2px solid var(--gold2);padding-bottom:6px;margin:22px 0 12px}
+.back{margin-bottom:4px}
+/* البحث */
+.searchbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.searchbar input{flex:1;min-width:220px;padding:13px;border:1.5px solid var(--line);border-radius:14px;font:inherit;background:#fff}
+.searchbar input:focus{outline:2px solid var(--gold2);border-color:var(--gold)}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border-radius:999px;padding:6px 14px;font-size:14px;margin:2px}
+.chip.on{background:var(--green);color:var(--gold2);border-color:var(--green)}
+/* البطاقات */
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 3px 12px #0001}
+.card.clickable{cursor:pointer}.card.clickable:hover{border-color:var(--gold)}
 .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;color:#666;font-size:14px}
-.badge{background:#064e3b;color:#f5d67b;padding:3px 10px;border-radius:999px;font-weight:700}
+.badge{background:var(--green);color:var(--gold2);padding:3px 11px;border-radius:999px;font-weight:700}
 .grade{background:#fdf3d7;border:1px solid #e8cf8a;padding:3px 10px;border-radius:999px}
 .hadithText{font-size:19px;line-height:2.05;font-family:'Traditional Arabic','Amiri',serif}
 .clamp{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
-.chain{color:#0b6b4f;background:#eef7f2;border-radius:10px;padding:8px 12px;line-height:1.9}
+.chain{color:var(--green2);background:#eef7f2;border-inline-start:3px solid var(--gold);border-radius:10px;padding:8px 12px;line-height:1.9}
 .muted{color:#777}.small{font-size:13px}.center{text-align:center}.err{color:#b00020;text-align:center}
 .pager{display:flex;gap:10px;justify-content:center;margin:16px}
-.graphWrap{background:#fff;border:1px solid #e4d9c3;border-radius:16px;padding:10px;overflow-x:auto}
-.graph{min-width:760px;width:100%}.edge{stroke:#b8860b;stroke-width:1.6;opacity:.65}
-.node{cursor:pointer}.node circle{fill:#0b6b4f;stroke:#f5d67b;stroke-width:3}
-.node text{font-size:14px;fill:#1d2a24;font-weight:600}
-.cmp{margin-inline-start:auto}.link{border:none;color:#0b6b4f;text-decoration:underline;padding:2px}
-.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px}.diff{background:#ffe1e1;border-radius:4px}
+/* الشبكة المركزية */
+.graphCard{background:radial-gradient(520px 300px at 50% 50%,#0d5c44,#04382a 78%);border:1px solid #f5d67b66;
+  border-radius:20px;padding:14px;margin:12px 0;box-shadow:0 12px 30px #04382a55}
+.graphHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.seg{display:flex;background:#ffffff1f;border:1px solid #f5d67b66;border-radius:999px;padding:3px}
+.seg button{border:none;background:transparent;color:#fff;border-radius:999px;padding:6px 18px}
+.seg button.on{background:var(--gold2);color:var(--green);font-weight:700}
+.madarTag{color:#fff;background:#b8860b33;border:1px solid var(--gold2);padding:6px 14px;border-radius:999px}
+.madarTag b{color:var(--gold2)}
+.graphWrap{overflow-x:auto}
+.graph{min-width:700px;width:100%}
+.edge{stroke:#f5d67b;stroke-width:1.3;opacity:.38}
+.edge.center{stroke-width:2;opacity:.75}
+.node{cursor:pointer}
+.node circle{fill:#0b6b4f;stroke:var(--gold2);stroke-width:2.5}
+.node:hover circle{fill:#12805f}
+.node.madar circle{fill:var(--gold);stroke:#fff3c4;stroke-width:3.5}
+.node text{font-size:13.5px;fill:#fdf6dd;font-weight:600;paint-order:stroke;stroke:#04382a;stroke-width:3.5px}
+.centerNode circle{fill:var(--gold2);stroke:#fff3c4;stroke-width:3}
+.centerTxt{font-size:16px;font-weight:800;fill:var(--green);font-family:'Traditional Arabic','Amiri',serif}
+.graphCard .muted{color:#cfe6da}
+.chainList{list-style:none;margin:8px auto;padding:0;max-width:460px;text-align:center}
+.chainList li{position:relative;padding:5px 0}
+.chainList li+li:before{content:'↑';display:block;color:var(--gold2);line-height:1}
+.chainStep{display:inline-block;background:#ffffff14;border:1px solid #f5d67b88;color:#fff;border-radius:999px;padding:8px 20px}
+.chainStep em{display:block;font-style:normal;color:var(--gold2);font-size:12px}
+.chainStep.prophet{background:var(--gold2);color:var(--green);font-weight:800}
+/* المقارنة */
+.cmp{margin-inline-start:auto}.link{border:none;color:var(--green2);text-decoration:underline;padding:2px;background:none}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.compare .card{border-top:4px solid var(--gold)}
+.diff{background:#ffe1e1;border-radius:4px;padding:0 2px}
+/* علم الرجال + ورقة الراوي */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
-.narrator{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:right;padding:14px}
+.narrator{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:right;padding:14px;border-radius:14px}
 .narrator span{color:#777;font-size:13px}
+.sheetWrap{position:fixed;inset:0;background:#04382a99;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--paper);width:min(760px,100%);max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;
+  padding:14px 22px 28px;position:relative;box-shadow:0 -12px 40px #0006;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(46px);opacity:.4}to{transform:none;opacity:1}}
+.grab{width:52px;height:5px;border-radius:99px;background:#cbbd97;margin:0 auto 10px}
+.sheet .close{position:absolute;inset-inline-end:14px;top:14px;border-radius:50%;width:38px;height:38px;padding:0}
+.sheet h2{font-family:'Traditional Arabic','Amiri',serif;color:var(--green);margin:4px 0}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.chip{margin:3px;border-radius:999px;padding:5px 12px;font-size:14px}
-.sample{border-top:1px solid #eee;padding:10px 0;cursor:pointer}
+.sample{border-top:1px solid var(--line);padding:10px 0;cursor:pointer}
 .sources li{line-height:2}.sources table{width:100%;border-collapse:collapse}
 .sources td{border-bottom:1px solid #eee;padding:8px}
 footer{text-align:center;color:#888;padding:26px}
-@media(max-width:640px){.compare,.cols{grid-template-columns:1fr}.hero h1{font-size:32px}.hadithText{font-size:17px}}
+@media(max-width:640px){.compare,.cols{grid-template-columns:1fr}.hero h1{font-size:34px}.hadithText{font-size:17px}
+  .graph{min-width:620px}.tabs{top:4px}}
